@@ -6,6 +6,10 @@
   <title>Pondok Pesantren Tahfidz Alif Alfi Karomah Yatim Dhu'afa • Palembang</title>
   <meta name="description" content="Pendidikan terpadu tahfidzul Qur'an dan asuhan kasih sayang untuk santri yatim & dhu'afa di Palembang." />
 
+  <meta name="theme-color" content="#0F3E2E" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/icons/icon-192.png" />
+  
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -1435,6 +1439,14 @@
     }
 
     document.addEventListener('DOMContentLoaded', initPublicSite);
+  </script>
+
+  <script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    });
+  }
   </script>
 </body>
 </html>
