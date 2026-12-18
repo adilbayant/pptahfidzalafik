@@ -1,0 +1,25 @@
+{
+  "name": "Portal Terpadu Alif Alfi Karomah",
+  "short_name": "Portal Ponpes",
+  "description": "Portal Wali Santri, Halaqoh Tahfidz, Presensi NFC, Kantin & Bendahara.",
+  "start_url": "/portal/",
+  "scope": "/portal/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#F7F6F1",
+  "theme_color": "#0A3626",
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
