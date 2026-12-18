@@ -858,43 +858,43 @@
     let CURRENT_ARTIKEL_ID = null;
     let CMS_PIN_SESSION = '';
 
+    // Aman untuk getPublicHome, query string berparameter (id/keyword), maupun POST payload
     async function callAPI(action, payload = null, params = null) {
-  if (!payload) {
-    const qs = new URLSearchParams();
-
-    if (typeof action === 'string' && action.includes('&')) {
-      const parts = action.split('&');
-      qs.set('action', parts[0].trim());
-
-      for (let i = 1; i < parts.length; i++) {
-        const kv = parts[i].split('=');
-        const key = decodeURIComponent(kv[0] || '').trim();
-        const val = decodeURIComponent(kv.slice(1).join('=') || '');
-        if (key) qs.set(key, val);
-      }
-    } else {
-      qs.set('action', String(action || '').trim());
-    }
-
-    if (params && typeof params === 'object') {
-      Object.entries(params).forEach(([key, val]) => {
-        if (val !== undefined && val !== null) {
-          qs.set(key, String(val));
+      if (!payload) {
+        const qs = new URLSearchParams();
+        if (typeof action === 'string' && action.includes('&')) {
+          const parts = action.split('&');
+          qs.set('action', parts[0].trim());
+          for (let i = 1; i < parts.length; i++) {
+            const idx = parts[i].indexOf('=');
+            if (idx > -1) {
+              const key = decodeURIComponent(parts[i].slice(0, idx)).trim();
+              const val = decodeURIComponent(parts[i].slice(idx + 1));
+              if (key) qs.set(key, val);
+            }
+          }
+        } else {
+          qs.set('action', String(action || '').trim());
         }
-      });
-    }
 
-    const res = await fetch(`${API_URL}?${qs.toString()}`);
-    return await res.json();
-  }
+        if (params && typeof params === 'object') {
+          Object.entries(params).forEach(([key, val]) => {
+            if (val !== undefined && val !== null) qs.set(key, String(val));
+          });
+        }
 
-  const res = await fetch(API_URL, {
-    method: 'POST',
-    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-    body: JSON.stringify({ action, ...payload })
-  });
-  return await res.json();
-}
+        const res = await fetch(`${API_URL}?${qs.toString()}`);
+        if (!res.ok) throw new Error(`HTTP_${res.status}`);
+        return await res.json();
+      } else {
+        const res = await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action, ...payload })
+        });
+        if (!res.ok) throw new Error(`HTTP_${res.status}`);
+        return await res.json();
+      }
     }
 
     function showToast(msg) {
@@ -923,16 +923,20 @@
 
     async function initPublicSite() {
       renderFallbackData();
+      renderArtikelList();
+      renderDonaturList([]);
+      renderGaleriGrid([]);
+
       try {
         const res = await callAPI('getPublicHome');
-        if (res.status === 'ok') {
+        if (res && res.status === 'ok') {
           SITE_DATA = res;
-          applyConfigToUI(res.config || {});
-          renderProgramCards(res.program || []);
-          renderJadwalTimeline(res.jadwal || []);
-          renderArtikelList();
-          renderDonaturList(res.donasi || []);
-          renderGaleriGrid(res.galeri || []);
+          try { applyConfigToUI(res.config || {}); } catch (e) { console.warn('Config:', e); }
+          try { if ((res.program || []).length) renderProgramCards(res.program); } catch (e) { console.warn('Program:', e); }
+          try { if ((res.jadwal || []).length) renderJadwalTimeline(res.jadwal); } catch (e) { console.warn('Jadwal:', e); }
+          try { renderArtikelList(); } catch (e) { console.warn('Artikel:', e); }
+          try { renderDonaturList(res.donasi || []); } catch (e) { console.warn('Donasi:', e); }
+          try { renderGaleriGrid(res.galeri || []); } catch (e) { console.warn('Galeri:', e); }
         }
       } catch (err) {
         console.warn('Memuat data cadangan:', err);
@@ -1125,7 +1129,7 @@
       openModal('modalArtikel');
 
       try {
-        const res = await callAPI(`getArtikelDetail&id=${encodeURIComponent(id)}`);
+        const res = await callAPI('getArtikelDetail', null, { id });
         if (res.status === 'ok') {
           document.getElementById('artModalViews').textContent = `${res.artikel.Views} Kali Dibaca`;
           document.getElementById('artLikeCount').textContent = `Suka (${res.artikel.Likes})`;
@@ -1206,7 +1210,7 @@
       }
       box.innerHTML = `<span class="text-xs text-gray-500">Mencari data pendaftar...</span>`;
 
-      const res = await callAPI(`cekStatusPSB&keyword=${encodeURIComponent(keyword)}`);
+      const res = await callAPI('cekStatusPSB', null, { keyword });
       if (res.status === 'ok') {
         const d = res.data;
         box.innerHTML = `
@@ -1279,6 +1283,10 @@
 
     function renderGaleriGrid(list) {
       const grid = document.getElementById('galeriGrid');
+      if (!list.length) {
+        grid.innerHTML = `<div class="col-span-full text-center py-6 text-xs text-gray-500">Dokumentasi kegiatan akan tampil di sini.</div>`;
+        return;
+      }
       grid.innerHTML = list.slice(0, 6).map(g => `
         <div onclick="openLightbox('${g.URL_Foto}', '${g.Judul_Kegiatan.replace(/'/g, "\\'")}')"
              class="group relative aspect-4/3 rounded-[12px] overflow-hidden cursor-pointer border border-[#E6E2D6] bg-white shadow-xs">
